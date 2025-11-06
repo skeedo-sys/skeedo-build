@@ -531,10 +531,10 @@ function AISandboxPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      
-      const data = await response.json();
+
+      const data = await response.clone().json();
       console.log('[createSandbox] Response data:', data);
-      
+
       if (data.success) {
         sandboxCreationRef.current = false; // Reset the ref on success
         console.log('[createSandbox] Setting sandboxData from creation:', data);
@@ -2576,6 +2576,7 @@ Tip: I automatically detect and install npm packages from your code imports (lik
 //   };
 
   const captureUrlScreenshot = async (url: string) => {
+    if (isCapturingScreenshot) return; // Prevent parallel reads
     setIsCapturingScreenshot(true);
     setScreenshotError(null);
     try {
@@ -2584,17 +2585,14 @@ Tip: I automatically detect and install npm packages from your code imports (lik
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
       });
-      
-      const data = await response.json();
+
+      const data = await response.clone().json();
       if (data.success && data.screenshot) {
-        setIsScreenshotLoaded(false); // Reset loaded state for new screenshot
+        setIsScreenshotLoaded(false);
         setUrlScreenshot(data.screenshot);
-        // Set preparing design state
         setIsPreparingDesign(true);
-        // Store the clean URL for display
         const cleanUrl = url.replace(/^https?:\/\//i, '');
         setTargetUrl(cleanUrl);
-        // Switch to preview tab to show the screenshot
         if (activeTab !== 'preview') {
           setActiveTab('preview');
         }
