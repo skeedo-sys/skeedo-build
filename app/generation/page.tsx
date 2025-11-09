@@ -532,10 +532,14 @@ function AISandboxPage() {
         body: JSON.stringify({})
       });
 
-      const data = await response.clone().json();
+      // Parse JSON once without cloning to avoid body reuse issues
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json()
+        : { success: false, error: await response.text() };
       console.log('[createSandbox] Response data:', data);
 
-      if (data.success) {
+      if (response.ok && data.success) {
         sandboxCreationRef.current = false; // Reset the ref on success
         console.log('[createSandbox] Setting sandboxData from creation:', data);
         setSandboxData(data);
