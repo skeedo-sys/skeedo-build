@@ -531,11 +531,15 @@ function AISandboxPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      
-      const data = await response.json();
+
+      // Parse JSON once without cloning to avoid body reuse issues
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json()
+        : { success: false, error: await response.text() };
       console.log('[createSandbox] Response data:', data);
-      
-      if (data.success) {
+
+      if (response.ok && data.success) {
         sandboxCreationRef.current = false; // Reset the ref on success
         console.log('[createSandbox] Setting sandboxData from creation:', data);
         setSandboxData(data);
@@ -2575,7 +2579,10 @@ Tip: I automatically detect and install npm packages from your code imports (lik
 //     }
 //   };
 
+  const screenshotCaptureRef = useRef(false);
   const captureUrlScreenshot = async (url: string) => {
+    if (screenshotCaptureRef.current || isCapturingScreenshot) return; // Prevent parallel reads
+    screenshotCaptureRef.current = true;
     setIsCapturingScreenshot(true);
     setScreenshotError(null);
     try {
@@ -2584,17 +2591,17 @@ Tip: I automatically detect and install npm packages from your code imports (lik
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
       });
-      
-      const data = await response.json();
-      if (data.success && data.screenshot) {
-        setIsScreenshotLoaded(false); // Reset loaded state for new screenshot
+
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json()
+        : { success: false, error: await response.text() };
+      if (response.ok && data.success && data.screenshot) {
+        setIsScreenshotLoaded(false);
         setUrlScreenshot(data.screenshot);
-        // Set preparing design state
         setIsPreparingDesign(true);
-        // Store the clean URL for display
         const cleanUrl = url.replace(/^https?:\/\//i, '');
         setTargetUrl(cleanUrl);
-        // Switch to preview tab to show the screenshot
         if (activeTab !== 'preview') {
           setActiveTab('preview');
         }
@@ -2606,6 +2613,7 @@ Tip: I automatically detect and install npm packages from your code imports (lik
       setScreenshotError('Network error while capturing screenshot');
     } finally {
       setIsCapturingScreenshot(false);
+      screenshotCaptureRef.current = false;
     }
   };
 
