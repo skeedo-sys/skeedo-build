@@ -2590,8 +2590,11 @@ Tip: I automatically detect and install npm packages from your code imports (lik
         body: JSON.stringify({ url })
       });
 
-      const data = await response.clone().json();
-      if (data.success && data.screenshot) {
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json()
+        : { success: false, error: await response.text() };
+      if (response.ok && data.success && data.screenshot) {
         setIsScreenshotLoaded(false);
         setUrlScreenshot(data.screenshot);
         setIsPreparingDesign(true);
