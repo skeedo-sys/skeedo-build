@@ -2579,8 +2579,10 @@ Tip: I automatically detect and install npm packages from your code imports (lik
 //     }
 //   };
 
+  const screenshotCaptureRef = useRef(false);
   const captureUrlScreenshot = async (url: string) => {
-    if (isCapturingScreenshot) return; // Prevent parallel reads
+    if (screenshotCaptureRef.current || isCapturingScreenshot) return; // Prevent parallel reads
+    screenshotCaptureRef.current = true;
     setIsCapturingScreenshot(true);
     setScreenshotError(null);
     try {
@@ -2611,6 +2613,7 @@ Tip: I automatically detect and install npm packages from your code imports (lik
       setScreenshotError('Network error while capturing screenshot');
     } finally {
       setIsCapturingScreenshot(false);
+      screenshotCaptureRef.current = false;
     }
   };
 
